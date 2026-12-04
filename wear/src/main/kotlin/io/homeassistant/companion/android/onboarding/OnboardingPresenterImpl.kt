@@ -15,6 +15,7 @@ import dagger.hilt.android.qualifiers.ActivityContext
 import io.homeassistant.companion.android.common.R as commonR
 import io.homeassistant.companion.android.common.data.authentication.ServerRegistrationRepository
 import io.homeassistant.companion.android.util.UrlUtil
+import java.net.MalformedURLException
 import java.net.URL
 import java.util.concurrent.Executors
 import javax.inject.Inject
@@ -94,15 +95,13 @@ class OnboardingPresenterImpl @Inject constructor(
                 event.dataItem.also { item ->
                     if (item.uri.path?.compareTo("/home_assistant_instance") == 0) {
                         Timber.d("onDataChanged: found home_assistant_instance")
-                        val instance = getInstance(DataMapItem.fromDataItem(item).dataMap)
-                        view.onInstanceFound(instance)
+                        getInstance(DataMapItem.fromDataItem(item).dataMap)?.let { view.onInstanceFound(it) }
                     }
                 }
             } else if (event.type == DataEvent.TYPE_DELETED) {
                 event.dataItem.also { item ->
                     if (item.uri.path?.compareTo("/home_assistant_instance") == 0) {
-                        val instance = getInstance(DataMapItem.fromDataItem(item).dataMap)
-                        view.onInstanceLost(instance)
+                        getInstance(DataMapItem.fromDataItem(item).dataMap)?.let { view.onInstanceLost(it) }
                     }
                 }
             }
@@ -110,14 +109,18 @@ class OnboardingPresenterImpl @Inject constructor(
         dataEvents.release()
     }
 
-    override fun getInstance(map: DataMap): HomeAssistantInstance {
-        map.apply {
-            return HomeAssistantInstance(
-                getString("name", ""),
-                URL(getString("url", "")),
-                getString("version", ""),
-            )
+    override fun getInstance(map: DataMap): HomeAssistantInstance? {
+        val url = try {
+            URL(map.getString("url", ""))
+        } catch (e: MalformedURLException) {
+            Timber.w(e, "Ignoring Home Assistant instance without a valid URL")
+            return null
         }
+        return HomeAssistantInstance(
+            map.getString("name", ""),
+            url,
+            map.getString("version", ""),
+        )
     }
 
     fun register(url: String, code: String) {

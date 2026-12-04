@@ -206,8 +206,10 @@ class OnboardingActivity :
                     Timber.d("findExistingInstances: success, found ${dataItemBuffer.count}")
                     dataItemBuffer.forEach { item ->
                         val instance = presenter.getInstance(DataMapItem.fromDataItem(item).dataMap)
-                        withContext(Dispatchers.Main) {
-                            onInstanceFound(instance)
+                        if (instance != null) {
+                            withContext(Dispatchers.Main) {
+                                onInstanceFound(instance)
+                            }
                         }
                     }
                 }

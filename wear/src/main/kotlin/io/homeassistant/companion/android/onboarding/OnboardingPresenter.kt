@@ -10,5 +10,9 @@ interface OnboardingPresenter : DataClient.OnDataChangedListener {
 
     fun onFinish()
 
-    fun getInstance(map: DataMap): HomeAssistantInstance
+    /**
+     * Reads the instance the phone shared in [map], or returns `null` when it holds no valid URL
+     * (for example the item of a deleted instance).
+     */
+    fun getInstance(map: DataMap): HomeAssistantInstance?
 }
