@@ -316,6 +316,9 @@ class MainViewModel @Inject constructor(
             val itemsByDomain = items.values.groupBy { it.domain }
             uiState.copy(
                 displayItems = items,
+                // Entities arrived, so the server is reachable: this clears an error that
+                // loadEntities reported while the WebSocket was briefly reconnecting.
+                loadingState = LoadingState.READY,
                 cameraItems = tileItems.filter { it.domain == CAMERA_DOMAIN },
                 climateItems = tileItems.filter { it.domain == CLIMATE_DOMAIN },
                 allDisplayItemsByDomain = itemsByDomain,

@@ -7,6 +7,7 @@ import io.homeassistant.companion.android.common.data.integration.display.Entity
 import io.homeassistant.companion.android.common.data.integration.display.EntityDisplayWithContext
 import io.homeassistant.companion.android.common.data.integration.display.EntityDisplayWithoutContext
 import io.homeassistant.companion.android.common.data.servers.ServerManager
+import io.homeassistant.companion.android.common.data.websocket.WebSocketState
 import io.homeassistant.companion.android.common.sensors.SensorRepository
 import io.homeassistant.companion.android.database.wear.CameraTileDao
 import io.homeassistant.companion.android.database.wear.FavoriteCachesDao
@@ -17,6 +18,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -78,5 +80,25 @@ class MainViewModelTest {
         assertEquals(listOf("climate.living"), uiState.climateItems.map { it.entityId })
         assertEquals(setOf("light.kitchen"), uiState.displayItems.keys)
         assertEquals(setOf("light"), uiState.allDisplayItemsByDomain.keys)
+    }
+
+    @Test
+    fun `Given loading error when entities are loaded then loading state is ready`() = runTest {
+        givenServerEntities("light.kitchen")
+        val viewModel = createViewModel()
+        // The WebSocket is not active when the screen checks it, as while it reconnects
+        viewModel.init(
+            mockk<HomePresenter>(relaxed = true) {
+                // Skip loading the settings, checked first, to only load the entities
+                coEvery { isConnected() } returnsMany listOf(false, true)
+                coEvery { getWebSocketState() } returns WebSocketState.ClosedOther
+            },
+        )
+        advanceUntilIdle()
+        assertEquals(MainViewModel.LoadingState.ERROR, viewModel.mainViewUiState.value.loadingState)
+
+        viewModel.observeEntities()
+
+        assertEquals(MainViewModel.LoadingState.READY, viewModel.mainViewUiState.value.loadingState)
     }
 }
