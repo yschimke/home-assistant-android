@@ -209,7 +209,8 @@ class PhoneSettingsListener :
             }
 
             val intent = HomeActivity.newInstance(applicationContext, fromOnboarding = true)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            // Clear the task so going back from Home does not return to the onboarding screens.
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             withContext(Dispatchers.Main) {
                 startActivity(intent)
             }
